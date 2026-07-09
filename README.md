@@ -1,14 +1,13 @@
 # Ambar
 
-A tiny SQL database engine written from scratch in C11 — no dependencies, no
-libraries, just the C standard library. *Ambar* is Turkish for "granary /
-storehouse".
+A small SQL database engine written from scratch in C11. No dependencies,
+just the C standard library. "Ambar" is Turkish for granary.
 
 [![CI](https://github.com/Yusuf-Tarlak/Ambar/actions/workflows/ci.yml/badge.svg)](https://github.com/Yusuf-Tarlak/Ambar/actions/workflows/ci.yml)
 
 ```
 $ ./ambar shop.db
-Ambar v0.1.0 — a tiny SQL engine (file: shop.db)
+Ambar v0.1.0 - a tiny SQL engine (file: shop.db)
 Type .help for help, .exit to quit.
 ambar> CREATE TABLE products (id INT, name TEXT(30), price INT);
 Table 'products' created.
@@ -21,34 +20,31 @@ ambar> SELECT name, price FROM products WHERE price < 300;
 (1 row)
 ```
 
-Everything — the SQL tokenizer, the recursive-descent parser, the executor
-and the paged single-file storage format — is implemented by hand. The goal
-is to understand how databases like SQLite and PostgreSQL actually work
-under the hood, one layer at a time.
+The tokenizer, the parser, the executor and the paged single-file storage
+format are all implemented by hand. The goal is to understand how databases
+like SQLite and PostgreSQL work internally.
 
 ## Ambar Studio
 
-The engine is a front-end-agnostic library, and it ships with two
-front-ends: the CLI above, and **Ambar Studio** — a native Win32 GUI
-(also zero dependencies) with a table sidebar, a SQL editor and a result
-grid. Double-click a table to browse it, press <kbd>F5</kbd> to run.
+The engine is a library with two front-ends: the CLI above, and Ambar
+Studio, a native Win32 GUI (also dependency-free) with a table sidebar, a
+SQL editor and a result grid. Double-click a table to browse it, press F5
+to run a query.
 
 ![Ambar Studio](docs/ambar-studio.png)
 
 ## Features
 
-- **Interactive REPL** with multi-line statements, `--` comments and
-  psql-style aligned result tables; also reads SQL from stdin for scripting
-- **SQL**: `CREATE TABLE`, `DROP TABLE`, `INSERT` (multi-row),
-  `SELECT` (projection + `WHERE` with `AND` chains and `=`, `!=`, `<`, `>`,
-  `<=`, `>=`), `UPDATE`, `DELETE`
-- **Types**: `INT` (64-bit signed) and `TEXT(n)`
-- **Single-file storage**: 4 KB pages, a table catalog in the file header,
-  and per-table linked page lists with fixed-size row slots
-- **Durability**: dirty pages are flushed after every statement; reopen the
-  file and your data is still there
-- **Atomic inserts**: a multi-row `INSERT` that fails validation inserts
-  nothing
+- Interactive REPL: multi-line statements, `--` comments, aligned result
+  tables in the psql style. Also reads SQL from stdin for scripting.
+- SQL: `CREATE TABLE`, `DROP TABLE`, multi-row `INSERT`, `SELECT` with
+  projection and `WHERE` (`AND` chains; `=`, `!=`, `<`, `>`, `<=`, `>=`),
+  `UPDATE`, `DELETE`
+- Types: `INT` (64-bit signed) and `TEXT(n)`
+- Storage: a single file with 4 KB pages, a table catalog in the header,
+  per-table linked page lists, fixed-size row slots
+- Dirty pages are flushed after every statement, so data survives restarts
+- A multi-row `INSERT` that fails validation inserts nothing
 - Meta commands: `.tables`, `.schema`, `.help`, `.exit`
 
 ## Building
@@ -78,46 +74,47 @@ $ ./ambar shop.db < seed.sql
 ## How it works
 
 ```
- front-ends: CLI REPL (cli/) and Ambar Studio GUI (gui/)
-   └─ parser (lexer.c + parser.c)   SQL text → Statement struct
-        └─ executor (exec.c)        Statement → Result (message or grid)
-             └─ pager (storage.c)   page cache over a single file
+front-ends: CLI REPL (cli/) and Ambar Studio GUI (gui/)
+  parser   (lexer.c, parser.c)   SQL text -> Statement struct
+  executor (exec.c)              Statement -> Result (message or grid)
+  pager    (storage.c)           page cache over a single file
 ```
 
-The engine in `src/` never prints anything: `exec_statement()` fills a
-`Result` struct (an acknowledgement message, or a grid of cells for
-`SELECT`), and each front-end decides how to render it — the CLI as an
-aligned ASCII table, the GUI as a ListView.
+The engine in `src/` never prints anything. `exec_statement()` fills a
+`Result` struct (a message, or a grid of cells for `SELECT`) and each
+front-end renders it: the CLI as an aligned ASCII table, the GUI as a
+ListView.
 
-The database file starts with an 8 KB header holding the magic number, the
-page count and the table catalog (name, columns, first/last page, next
+The database file starts with an 8 KB header that holds the magic number,
+the page count and the table catalog (name, columns, first/last page, next
 rowid). Data page `N` lives at byte offset `8192 + N * 4096`. Each data
-page stores a *next page* pointer, a slot count, and fixed-size row slots;
-each row slot has a deleted flag, a rowid, and the column data. `DELETE`
-just sets the flag — reclaiming dead space is on the roadmap.
+page stores a next-page pointer, a slot count and fixed-size row slots. A
+row slot has a deleted flag, a rowid and the column data. `DELETE` only
+sets the flag; reclaiming dead space is on the roadmap.
 
-Because row sizes are fixed per table (`TEXT(n)` reserves `n+1` bytes),
-inserting is "append to the last page, allocate a new one when full", and
-scanning is a simple walk down the page list.
+Row sizes are fixed per table (`TEXT(n)` reserves `n+1` bytes), so an
+insert appends to the last page and allocates a new page when it is full,
+and a scan is a walk down the page list.
 
-## Limitations & roadmap
+## Limitations and roadmap
 
-This is v0.1 — a full table scan answers every query, and that's the point:
-each of these is the next thing to learn and build.
+Every query is currently answered with a full table scan. Planned next
+steps, roughly in order:
 
-- [ ] B+tree index on rowid, then `PRIMARY KEY` / secondary indexes
-- [ ] Write-ahead log (WAL) for crash safety and real transactions
-- [ ] `ORDER BY`, `LIMIT`, aggregate functions (`COUNT`, `SUM`, ...)
-- [ ] `JOIN`
-- [ ] `NULL` values
-- [ ] Free-page list / `VACUUM` (dropped tables currently leave dead pages)
-- [ ] Endianness-independent on-disk format
+- B+tree index on rowid, then `PRIMARY KEY` and secondary indexes
+- Write-ahead log for crash safety and transactions
+- `ORDER BY`, `LIMIT`, aggregate functions (`COUNT`, `SUM`)
+- `JOIN`
+- `NULL` values
+- Free-page list / `VACUUM` (dropped tables currently leave dead pages)
+- File locking for concurrent access
+- Endianness-independent file format
 
 ## Tests
 
-`tests/run_tests.sh` exercises the whole pipeline end-to-end — DDL, DML,
-error handling, multi-page tables and persistence across process restarts —
-and runs on Linux and Windows in CI.
+`tests/run_tests.sh` runs the whole pipeline end to end: DDL, DML, error
+handling, multi-page tables and persistence across process restarts. CI
+runs it on Linux and Windows.
 
 ## License
 

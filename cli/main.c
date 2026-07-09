@@ -255,7 +255,7 @@ int main(int argc, char **argv)
 
     bool tty = IS_TTY() != 0;
     if (tty)
-        printf("Ambar v%s — a tiny SQL engine (file: %s)\n"
+        printf("Ambar v%s - a tiny SQL engine (file: %s)\n"
                "Type .help for help, .exit to quit.\n",
                AMBAR_VERSION, path);
 

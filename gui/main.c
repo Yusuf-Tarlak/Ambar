@@ -1,4 +1,4 @@
-/* Ambar Studio — a small Win32 front-end over the Ambar engine. */
+/* Ambar Studio - a small Win32 front-end over the Ambar engine. */
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -42,7 +42,7 @@ static void set_status(const char *msg)
 static void set_title(HWND wnd)
 {
     char title[MAX_PATH + 32];
-    snprintf(title, sizeof title, "Ambar Studio \x97 %s", g_path);
+    snprintf(title, sizeof title, "Ambar Studio - %s", g_path);
     SetWindowTextA(wnd, title);
 }
 
