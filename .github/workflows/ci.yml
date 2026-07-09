@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        run: gcc -std=c11 -O2 -Wall -Wextra -Werror src/*.c -o ambar
+      - name: Test
+        shell: bash
+        run: bash tests/run_tests.sh ./ambar
