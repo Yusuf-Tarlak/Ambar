@@ -26,6 +26,15 @@ and the paged single-file storage format — is implemented by hand. The goal
 is to understand how databases like SQLite and PostgreSQL actually work
 under the hood, one layer at a time.
 
+## Ambar Studio
+
+The engine is a front-end-agnostic library, and it ships with two
+front-ends: the CLI above, and **Ambar Studio** — a native Win32 GUI
+(also zero dependencies) with a table sidebar, a SQL editor and a result
+grid. Double-click a table to browse it, press <kbd>F5</kbd> to run.
+
+![Ambar Studio](docs/ambar-studio.png)
+
 ## Features
 
 - **Interactive REPL** with multi-line statements, `--` comments and
@@ -47,11 +56,12 @@ under the hood, one layer at a time.
 Any C11 compiler works. With GCC (Linux, macOS, MinGW on Windows):
 
 ```
-make            # or: gcc -std=c11 -O2 -Wall -Wextra src/*.c -o ambar
+make            # CLI: gcc -std=c11 -O2 src/*.c cli/main.c -o ambar
 make test       # runs the test suite
+make studio     # Ambar Studio GUI (Windows/MinGW only)
 ```
 
-On Windows without make, run `build.bat`.
+On Windows without make, `build.bat` builds both binaries.
 
 ## Usage
 
@@ -68,11 +78,16 @@ $ ./ambar shop.db < seed.sql
 ## How it works
 
 ```
- REPL (main.c)
+ front-ends: CLI REPL (cli/) and Ambar Studio GUI (gui/)
    └─ parser (lexer.c + parser.c)   SQL text → Statement struct
-        └─ executor (exec.c)        walks/mutates table pages
+        └─ executor (exec.c)        Statement → Result (message or grid)
              └─ pager (storage.c)   page cache over a single file
 ```
+
+The engine in `src/` never prints anything: `exec_statement()` fills a
+`Result` struct (an acknowledgement message, or a grid of cells for
+`SELECT`), and each front-end decides how to render it — the CLI as an
+aligned ASCII table, the GUI as a ListView.
 
 The database file starts with an 8 KB header holding the magic number, the
 page count and the table catalog (name, columns, first/last page, next
