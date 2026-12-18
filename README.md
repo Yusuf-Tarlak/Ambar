@@ -1,9 +1,15 @@
 # Ambar
 
+**English** | [Türkçe](README.tr.md)
+
 A small SQL database engine written from scratch in C11. No dependencies,
 just the C standard library. "Ambar" is Turkish for granary.
 
 [![CI](https://github.com/Yusuf-Tarlak/Ambar/actions/workflows/ci.yml/badge.svg)](https://github.com/Yusuf-Tarlak/Ambar/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Yusuf-Tarlak/Ambar)](https://github.com/Yusuf-Tarlak/Ambar/releases/latest)
+![Language](https://img.shields.io/badge/language-C11-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ```
 $ ./ambar shop.db
@@ -32,6 +38,19 @@ SQL editor and a result grid. Double-click a table to browse it, press F5
 to run a query.
 
 ![Ambar Studio](docs/ambar-studio.png)
+
+## Download
+
+Prebuilt Windows binaries are on the
+[latest release](https://github.com/Yusuf-Tarlak/Ambar/releases/latest):
+
+- `ambar-studio.exe`: Ambar Studio, the GUI
+- `ambar.exe`: the command-line REPL
+
+Both are standalone executables for 64-bit Windows 10/11: no installer and
+no runtime to install. They are not code-signed, so Windows SmartScreen may
+warn on first launch (More info, then Run anyway). On Linux and macOS,
+build from source as described under [Building](#building).
 
 ## Features
 
@@ -118,4 +137,4 @@ runs it on Linux and Windows.
 
 ## License
 
-MIT
+[MIT](LICENSE) (c) 2026 Yusuf Tarlak
