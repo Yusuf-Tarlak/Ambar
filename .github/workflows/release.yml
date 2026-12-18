@@ -1,0 +1,61 @@
+name: Release
+
+# Pushing a v* tag (for example v0.1.0) builds the Windows binaries, runs the
+# test suite and publishes them as a GitHub release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches AMBAR_VERSION
+        shell: bash
+        run: grep -q "AMBAR_VERSION \"${GITHUB_REF_NAME#v}\"" src/ambar.h
+
+      - name: Build CLI
+        shell: bash
+        run: gcc -std=c11 -O2 -Wall -Wextra -Werror -static src/*.c cli/main.c -o ambar.exe
+
+      - name: Test
+        shell: bash
+        run: bash tests/run_tests.sh ./ambar.exe
+
+      - name: Build GUI (Ambar Studio)
+        shell: bash
+        run: |
+          windres gui/ambar.rc -O coff -o gui/ambar_res.o
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -static src/*.c gui/main.c gui/ambar_res.o \
+            -o ambar-studio.exe -lcomctl32 -lcomdlg32 -lgdi32 -mwindows
+
+      - name: Release notes
+        shell: bash
+        run: |
+          {
+            echo "Windows binaries (64-bit, standalone):"
+            echo
+            echo "- \`ambar-studio.exe\`: Ambar Studio, the GUI"
+            echo "- \`ambar.exe\`: the command-line REPL"
+            echo
+            echo "SHA-256:"
+            echo
+            echo '```'
+            sha256sum ambar-studio.exe ambar.exe
+            echo '```'
+          } > notes.md
+          cat notes.md
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ambar-studio.exe ambar.exe \
+            --title "Ambar $GITHUB_REF_NAME" \
+            --notes-file notes.md
